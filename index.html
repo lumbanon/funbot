@@ -11,7 +11,7 @@
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Anton&family=Fredoka:wght@600&family=Pacifico&family=Permanent+Marker&family=Playfair+Display:wght@700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="styles.css" />
     <script type="module" src="app.js"></script>
   </head>
@@ -27,7 +27,7 @@
           <p class="eyebrow">Fun Bot</p>
           <h1>A little less business. A little more fun.</h1>
           <p class="lede">
-            Turn a photo into a looping GIF. Pick a style or mix your own, add a caption, and Fun Bot hands it back ready to download and share.
+            Turn a photo into a looping GIF. Pick a style or mix your own, add text you can drag anywhere, and Fun Bot hands it back ready to download and share.
           </p>
           <p class="private">
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 0 1 8 0v2M3 7h10v7H3z" /></svg>
@@ -112,7 +112,13 @@
         </div>
 
         <aside id="live-box" class="live" hidden aria-label="Live preview">
-          <canvas id="live" role="img" aria-label="A moving preview of your GIF"></canvas>
+          <div id="stage" class="stage">
+            <canvas id="live" role="img" aria-label="A moving preview of your GIF"></canvas>
+            <div id="text-layer" class="text-layer">
+              <div class="guide guide-v" hidden></div>
+              <div class="guide guide-h" hidden></div>
+            </div>
+          </div>
           <p id="live-note" class="small">Live preview · changes show as you make them</p>
         </aside>
 
@@ -150,13 +156,39 @@
         <fieldset class="step">
           <legend><h2><span class="num">3</span> Finishing touches</h2></legend>
           <div class="touches">
-            <div class="field">
-              <label class="row-label" for="caption">Caption <span class="small">(optional)</span></label>
-              <div class="caption-row">
-                <input id="caption" name="caption" type="text" maxlength="40" placeholder="Happy Friday!" autocomplete="off" />
-                <div class="pills" role="radiogroup" aria-label="Caption position">
-                  <label class="pill"><input type="radio" name="captionAt" value="top" /><span>Top</span></label>
-                  <label class="pill"><input type="radio" name="captionAt" value="bottom" checked /><span>Bottom</span></label>
+            <div class="field text-field">
+              <div class="text-head">
+                <span class="row-label" id="text-label">Text <span class="small">(optional)</span></span>
+                <button id="add-text" class="button mini" type="button">+ Add text</button>
+              </div>
+              <p id="text-help" class="small text-help">Add words to your GIF, then drag them anywhere on the preview.</p>
+              <div id="text-tabs" class="text-tabs" aria-labelledby="text-label"></div>
+
+              <div id="text-editor" class="text-editor" hidden>
+                <input id="text-input" type="text" maxlength="40" placeholder="Type your text" autocomplete="off" aria-label="The selected text" />
+                <div class="row">
+                  <span class="row-label" id="t-font-label">Font</span>
+                  <div id="t-fonts" class="pills" role="radiogroup" aria-labelledby="t-font-label"></div>
+                </div>
+                <label class="slider t-size"><span>Size</span>
+                  <input id="t-size" name="t-size" type="range" min="0.04" max="0.3" step="0.005" value="0.11" /></label>
+                <div class="row">
+                  <span class="row-label" id="t-color-label">Colour</span>
+                  <div id="t-colors" class="swatches" role="radiogroup" aria-labelledby="t-color-label"></div>
+                </div>
+                <div class="row">
+                  <span class="row-label" id="t-style-label">Style</span>
+                  <div id="t-styles" class="pills" role="radiogroup" aria-labelledby="t-style-label"></div>
+                </div>
+                <div class="row">
+                  <span class="row-label" id="t-anim-label">Animate</span>
+                  <div id="t-anims" class="pills" role="radiogroup" aria-labelledby="t-anim-label"></div>
+                </div>
+                <div class="text-actions">
+                  <button id="t-center" class="button mini ghost" type="button">Centre it</button>
+                  <button id="t-copy" class="button mini ghost" type="button">Duplicate</button>
+                  <button id="t-delete" class="button mini ghost danger" type="button">Delete</button>
+                  <button id="t-done" class="button mini" type="button">Done</button>
                 </div>
               </div>
             </div>

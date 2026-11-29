@@ -1,5 +1,6 @@
 // Fun Bot: a photo in, a looping GIF out - entirely in this browser. Nothing is uploaded anywhere.
 import { FILTERS, SPEEDS, STYLES, drawFrame, frameSize } from './animate.js'
+import { createTextEditor } from './texts.js'
 
 const FRAMES = 24
 const MAX_FILE_MB = 20
@@ -73,8 +74,7 @@ function options() {
       letterbox: f.get('letterbox') === 'on',
     },
     filter: f.get('filter'),
-    caption: String(f.get('caption') || ''),
-    captionAt: f.get('captionAt'),
+    texts: textEditor.list(),
     delay: SPEEDS[f.get('speed')] ?? SPEEDS.normal,
     longest: num('size'),
   }
@@ -99,6 +99,7 @@ els.form.addEventListener('change', syncControls)
 // -- the live preview ----------------------------------------------------------------------------
 
 let liveCtx = null
+const textEditor = createTextEditor({ live: els.live, onChange: () => drawStill() })
 
 function setupPreview() {
   const [w, h] = frameSize(picture, PREVIEW_SIZE)
@@ -108,6 +109,7 @@ function setupPreview() {
   els.live.style.aspectRatio = `${w} / ${h}`
   liveCtx = els.live.getContext('2d')
   els.liveBox.hidden = false
+  textEditor.refresh()
   els.liveNote.textContent = reducedMotion.matches
     ? 'Preview (still, because your device asks for less motion) · the GIF will move'
     : 'Live preview · changes show as you make them'
@@ -274,17 +276,18 @@ els.form.addEventListener('submit', async (e) => {
   const o = options()
   try {
     setStatus('Animating your photo…', 0)
-    // the caption's font must be loaded before it is drawn into the frames
-    if (o.caption.trim() && document.fonts) await document.fonts.load('700 40px Geist').catch(() => {})
+    // the text's fonts must be loaded before they are drawn into the frames
+    await textEditor.fontsReady()
     await new Promise((r) => requestAnimationFrame(() => setTimeout(r))) // let the status show first
     const job = renderFrames(o)
     const bytes = await encode(job)
     if (gifUrl) URL.revokeObjectURL(gifUrl)
     const name = `funbot-${pictureName}-${o.style}.gif`
+    const words = o.texts.map((t) => t.text.trim()).filter(Boolean)
     gifFile = new File([bytes], name, { type: 'image/gif' })
     gifUrl = URL.createObjectURL(gifFile)
     els.gif.src = gifUrl
-    els.gif.alt = `Your photo, animated: ${STYLES[o.style].label.toLowerCase()}${o.caption.trim() ? `, with the caption “${o.caption.trim()}”` : ''}`
+    els.gif.alt = `Your photo, animated: ${STYLES[o.style].label.toLowerCase()}${words.length ? `, with the text ${words.map((w) => `“${w}”`).join(', ')}` : ''}`
     const seconds = ((FRAMES * o.delay) / 1000).toFixed(1)
     els.meta.textContent = `${job.width} × ${job.height} · ${sizeText(bytes.length)} · a ${seconds}-second loop, forever`
     els.download.href = gifUrl

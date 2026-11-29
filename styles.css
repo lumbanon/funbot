@@ -659,11 +659,199 @@ input[type='range'] {
 .field .small {
   font-weight: 400;
 }
-.caption-row {
+
+/* -- text: the editor, and the handles over the preview ------------------------------------- */
+.stage {
+  position: relative;
+}
+.text-layer {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.tbox {
+  position: absolute;
+  border-radius: 6px;
+  cursor: grab;
+  touch-action: none; /* a drag moves the text, not the page */
+  outline: 1px dashed rgba(255, 255, 255, 0);
+  transition: outline-color 0.15s;
+}
+.tbox:hover {
+  outline-color: rgba(255, 255, 255, 0.7);
+}
+.tbox.on {
+  outline: 2px solid #e8c777;
+  box-shadow: 0 0 0 1px rgba(17, 20, 19, 0.5);
+}
+.tbox:active {
+  cursor: grabbing;
+}
+.tbox:focus-visible {
+  outline: 2px solid #e8c777;
+  outline-offset: 2px;
+}
+.tbox-resize {
+  position: absolute;
+  right: -9px;
+  bottom: -9px;
+  width: 18px;
+  height: 18px;
+  border: 2px solid #1b201e;
+  border-radius: 50%;
+  background: #e8c777;
+  cursor: nwse-resize;
+  display: none;
+}
+.tbox.on .tbox-resize {
+  display: block;
+}
+/* a bigger, easier grab area for fingers */
+.tbox-resize::after {
+  content: '';
+  position: absolute;
+  inset: -10px;
+}
+.guide {
+  position: absolute;
+  pointer-events: none;
+  background: #ff7eb6;
+}
+.guide-v {
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+.guide-h {
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 1px;
+}
+
+.text-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+.field .text-head .row-label {
+  margin: 0;
+}
+.button.mini {
+  min-height: 34px;
+  padding: 0 14px;
+  font-size: 13.5px;
+}
+.button.danger {
+  color: var(--error);
+}
+.text-help {
+  margin: 0 0 8px;
+}
+.text-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.text-tabs:empty {
+  display: none;
+}
+.text-tab {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--chip);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.text-tab.on {
+  background: var(--chip-on);
+  border-color: var(--chip-on);
+  color: var(--chip-on-ink);
+}
+.text-tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.text-editor {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+}
+.text-editor .row {
+  margin: 0;
+}
+.text-editor input[type='text'] {
+  width: 100%;
+}
+.t-size {
+  max-width: 320px;
+}
+.swatches {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  align-items: center;
+}
+.swatch {
+  position: relative;
+  cursor: pointer;
+}
+.swatch input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.swatch span {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+.swatch input:checked + span,
+.swatch.on span {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.swatch input:focus-visible + span {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.swatch-any span {
+  background: var(--chip);
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+}
+.text-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.text-actions #t-done {
+  margin-left: auto;
+}
+@media (max-width: 819px) {
+  /* phones: a bigger preview while placing text, so it's easy to drag */
+  .live.editing canvas {
+    max-height: 42vh;
+  }
 }
 input[type='text'] {
   flex: 1 1 200px;

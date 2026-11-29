@@ -296,33 +296,125 @@ function filter(ctx, name, w, h) {
   ctx.restore()
 }
 
-/** A caption across the top or bottom: bold white text with a dark outline, shrunk to fit. */
-function caption(ctx, text, position, w, h) {
-  text = (text || '').trim()
-  if (!text) return
-  let size = Math.round(Math.min(w, h) * 0.11)
-  const font = (px) => `700 ${px}px Geist, system-ui, -apple-system, 'Segoe UI', sans-serif`
+// -- text: Canva-style boxes the visitor places anywhere ------------------------------------------
+
+/** The fonts (all from Google Fonts, loaded by index.html). */
+export const FONTS = {
+  clean: { label: 'Clean', family: 'Geist', css: (px) => `700 ${px}px Geist, system-ui, sans-serif` },
+  meme: { label: 'Bold', family: 'Anton', css: (px) => `400 ${px}px Anton, Impact, sans-serif` },
+  rounded: { label: 'Rounded', family: 'Fredoka', css: (px) => `600 ${px}px Fredoka, system-ui, sans-serif` },
+  script: { label: 'Script', family: 'Pacifico', css: (px) => `400 ${px}px Pacifico, cursive` },
+  marker: { label: 'Marker', family: 'Permanent Marker', css: (px) => `400 ${px}px 'Permanent Marker', cursive` },
+  elegant: { label: 'Elegant', family: 'Playfair Display', css: (px) => `700 ${px}px 'Playfair Display', Georgia, serif` },
+}
+
+export const TEXT_COLORS = {
+  '#ffffff': 'White',
+  '#111413': 'Black',
+  '#ffe27a': 'Yellow',
+  '#ff7eb6': 'Pink',
+  '#ff5a4e': 'Red',
+  '#6cc4ff': 'Blue',
+  '#7be08a': 'Green',
+  rainbow: 'Rainbow',
+}
+
+export const TEXT_STYLES = { outline: 'Outline', shadow: 'Shadow', box: 'Highlight', plain: 'Plain' }
+
+export const TEXT_ANIMS = { none: 'Still', pop: 'Pop', wiggle: 'Wiggle', bounce: 'Bounce', type: 'Type in' }
+
+/** A new text box: x and y are its centre (0 to 1 across the frame), size is a share of the shorter side. */
+export function newText(fields = {}) {
+  return { text: 'Your text', x: 0.5, y: 0.5, size: 0.11, font: 'clean', color: '#ffffff', style: 'outline', anim: 'none', ...fields }
+}
+
+function isDark(color) {
+  const m = /^#([0-9a-f]{6})$/i.exec(color)
+  if (!m) return false
+  const n = parseInt(m[1], 16)
+  const lum = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255
+  return lum < 0.45
+}
+
+/** Measure a text box (not moving): its size in frame pixels and how far it reaches above and below its centre line. */
+function measure(ctx, L, w, h) {
+  const px = Math.max(8, Math.round(L.size * Math.min(w, h)))
+  ctx.font = (FONTS[L.font] ?? FONTS.clean).css(px)
+  const text = L.text.trim() ? L.text : 'Text'
+  const m = ctx.measureText(text)
+  const up = m.actualBoundingBoxAscent || px * 0.6
+  const down = m.actualBoundingBoxDescent || px * 0.3
+  const padX = L.style === 'box' ? px * 0.35 : px * 0.12
+  const padY = L.style === 'box' ? px * 0.2 : px * 0.12
+  return { px, width: m.width, up, down, padX, padY }
+}
+
+/** Where a text box sits, in frame pixels - for the drag handles drawn over the preview. */
+export function textBounds(ctx, L, w, h) {
   ctx.save()
-  ctx.font = font(size)
-  while (size > 10 && ctx.measureText(text).width > w * 0.9) {
-    size -= 1
-    ctx.font = font(size)
+  const { width, up, down, padX, padY } = measure(ctx, L, w, h)
+  ctx.restore()
+  const cx = L.x * w
+  const cy = L.y * h
+  const mid = (down - up) / 2 // the ink's centre, relative to the line it's drawn on
+  return { x: cx - width / 2 - padX, y: cy - (up + down) / 2 - padY, width: width + 2 * padX, height: up + down + 2 * padY, mid }
+}
+
+function drawText(ctx, L, t, w, h) {
+  if (!L.text.trim()) return
+  ctx.save()
+  const { px, width, up, down, padX, padY } = measure(ctx, L, w, h)
+  const beat = Math.sin(TAU * t * 2)
+  ctx.translate(L.x * w, L.y * h)
+  if (L.anim === 'bounce') ctx.translate(0, -px * 0.35 * Math.abs(beat))
+  if (L.anim === 'wiggle') ctx.rotate(0.09 * beat)
+  if (L.anim === 'pop') {
+    const k = 1 + 0.16 * Math.max(0, beat) ** 2
+    ctx.scale(k, k)
   }
-  ctx.textAlign = 'center'
-  ctx.textBaseline = position === 'top' ? 'top' : 'bottom'
-  const y = position === 'top' ? h * 0.05 : h * 0.95
+  let text = L.text
+  if (L.anim === 'type') {
+    // letters appear one by one over most of the loop, then the whole line holds for a moment
+    text = text.slice(0, Math.min(text.length, Math.floor((t / 0.72) * (text.length + 1))))
+    if (!text) return ctx.restore()
+  }
+  const fill = L.color === 'rainbow' ? `hsl(${Math.round(360 * t)} 90% 64%)` : L.color
+  const left = -width / 2 // always from the full line's left edge, so "Type in" grows rightwards in place
+  const base = (up - down) / 2 // the line that centres the ink on the box's centre
+  ctx.textAlign = 'left'
+  ctx.textBaseline = 'alphabetic'
   ctx.lineJoin = 'round'
-  ctx.lineWidth = Math.max(2, size * 0.16)
-  ctx.strokeStyle = 'rgba(17, 20, 19, 0.92)'
-  ctx.strokeText(text, w / 2, y)
-  ctx.fillStyle = '#ffffff'
-  ctx.fillText(text, w / 2, y)
+
+  if (L.style === 'box') {
+    const bw = width + 2 * padX
+    const bh = up + down + 2 * padY
+    ctx.fillStyle = fill
+    ctx.beginPath()
+    if (ctx.roundRect) ctx.roundRect(-bw / 2, -bh / 2, bw, bh, Math.min(bh / 2, px * 0.3))
+    else ctx.rect(-bw / 2, -bh / 2, bw, bh)
+    ctx.fill()
+    ctx.fillStyle = L.color !== 'rainbow' && isDark(L.color) ? '#ffffff' : '#111413'
+    ctx.fillText(text, left, base)
+  } else {
+    if (L.style === 'outline') {
+      ctx.lineWidth = Math.max(2, px * 0.15)
+      ctx.strokeStyle = isDark(fill) ? 'rgba(255, 255, 255, 0.95)' : 'rgba(17, 20, 19, 0.92)'
+      ctx.strokeText(text, left, base)
+    }
+    if (L.style === 'shadow') {
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.6)'
+      ctx.shadowBlur = px * 0.18
+      ctx.shadowOffsetY = px * 0.06
+    }
+    ctx.fillStyle = fill
+    ctx.fillText(text, left, base)
+  }
   ctx.restore()
 }
 
 /**
  * Draw frame `t` (0 to 1) into a w×h canvas context.
- * opts: { style, custom (CUSTOM_DEFAULTS' shape), filter, caption, captionAt ('top' | 'bottom') }
+ * opts: { style, custom (CUSTOM_DEFAULTS' shape), filter, texts (newText()'s shape) }
  */
 export function drawFrame(ctx, img, t, w, h, opts) {
   const { style } = opts
@@ -360,7 +452,7 @@ export function drawFrame(ctx, img, t, w, h, opts) {
   if (style === 'custom' && c.effect === 'sparkles') sparkles(ctx, t, w, h)
   if (style === 'cinematic' || (style === 'custom' && c.letterbox)) letterbox(ctx, w, h)
 
-  caption(ctx, opts.caption, opts.captionAt, w, h)
+  for (const L of opts.texts || []) drawText(ctx, L, t, w, h)
 }
 
 /** The GIF's size for a picture: the longer side is `longest`, both sides even. */
