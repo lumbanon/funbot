@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fun Bot — photo to GIF</title>
+    <meta name="description" content="Turn a photo into a looping GIF in seconds. Free, and your photo never leaves your device. A little fun from Kalunox." />
+    <meta property="og:title" content="Fun Bot — photo to GIF" />
+    <meta property="og:description" content="Turn a photo into a looping GIF in seconds. Free, and your photo never leaves your device." />
+    <meta name="theme-color" content="#efe8d8" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header class="top">
+      <a class="brand" href="https://kalunox.com" rel="noopener">Kalunox</a>
+      <span class="tag">Fun Bot</span>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="hero-text">
+          <p class="eyebrow">Fun Bot</p>
+          <h1>A little less business. A little more fun.</h1>
+          <p class="lede">
+            Turn a photo into a looping GIF. Pick how it should move, and Fun Bot hands it back ready to download and share.
+          </p>
+          <p class="private">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 0 1 8 0v2M3 7h10v7H3z" /></svg>
+            Your photo never leaves your device: everything happens in this browser.
+          </p>
+        </div>
+        <!-- Fun Bot's mascot: a cousin of the Kalunox office robots, off duty -->
+        <svg class="mascot" viewBox="0 0 200 200" aria-hidden="true">
+          <defs>
+            <linearGradient id="shell" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#ffffff" />
+              <stop offset="0.6" stop-color="#f6f3ec" />
+              <stop offset="1" stop-color="#d8d2c6" />
+            </linearGradient>
+            <linearGradient id="visor" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#3a4441" />
+              <stop offset="0.45" stop-color="#1d2422" />
+              <stop offset="1" stop-color="#0f1312" />
+            </linearGradient>
+            <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+              <stop offset="0" stop-color="#e8c777" stop-opacity="0.55" />
+              <stop offset="1" stop-color="#e8c777" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+          <ellipse cx="100" cy="186" rx="44" ry="6" fill="#1b201e" opacity="0.12" class="m-shadow" />
+          <g class="m-bob">
+            <path d="M136 132 C150 128 156 118 156 106" fill="none" stroke="#d8d2c6" stroke-width="9" stroke-linecap="round" />
+            <g transform="translate(140 74) rotate(8)">
+              <rect width="40" height="32" rx="5" fill="#1b201e" />
+              <g fill="#f6f1e5" opacity="0.85">
+                <rect x="4" y="2.5" width="5" height="3" rx="1" /><rect x="13" y="2.5" width="5" height="3" rx="1" />
+                <rect x="22" y="2.5" width="5" height="3" rx="1" /><rect x="31" y="2.5" width="5" height="3" rx="1" />
+                <rect x="4" y="26.5" width="5" height="3" rx="1" /><rect x="13" y="26.5" width="5" height="3" rx="1" />
+                <rect x="22" y="26.5" width="5" height="3" rx="1" /><rect x="31" y="26.5" width="5" height="3" rx="1" />
+              </g>
+              <rect x="4" y="8" width="32" height="16" rx="2" fill="#a4583c" />
+              <path d="M17 11.5 L25 16 L17 20.5 Z" fill="#fff6e4" />
+            </g>
+            <circle cx="156" cy="104" r="7.5" fill="#f6f3ec" />
+            <path d="M60 176 C60 140 74 120 100 120 C126 120 140 140 140 176 Z" fill="url(#shell)" />
+            <path d="M84 121 L100 140 L116 121 Z" fill="#1d2422" opacity="0.85" />
+            <path d="M92 146 L100 150 L108 146 L108 156 L100 152 L92 156 Z" fill="#e8c777" />
+            <circle cx="100" cy="151" r="2.6" fill="#c9a24f" />
+            <g class="m-wave">
+              <path d="M64 134 C50 126 44 112 46 98" fill="none" stroke="#d8d2c6" stroke-width="9" stroke-linecap="round" />
+              <circle cx="46" cy="95" r="8" fill="#f6f3ec" />
+            </g>
+            <path d="M100 52 C94 46 106 42 100 36 C94 30 106 26 100 20" fill="none" stroke="#2f3532" stroke-width="3" stroke-linecap="round" />
+            <g class="m-star">
+              <circle cx="100" cy="14" r="14" fill="url(#glow)" />
+              <path d="M100 4 L102.9 10.9 L110.3 11.5 L104.6 16.3 L106.4 23.5 L100 19.6 L93.6 23.5 L95.4 16.3 L89.7 11.5 L97.1 10.9 Z" fill="#e8c777" />
+            </g>
+            <rect x="56" y="50" width="88" height="76" rx="34" fill="url(#shell)" />
+            <path d="M66 62 C80 53 104 51 122 57" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.9" />
+            <rect x="46" y="76" width="14" height="26" rx="7" fill="#f6f3ec" />
+            <rect x="49" y="80" width="8" height="18" rx="4" fill="#a4583c" />
+            <rect x="140" y="76" width="14" height="26" rx="7" fill="#f6f3ec" />
+            <rect x="143" y="80" width="8" height="18" rx="4" fill="#a4583c" />
+            <rect x="66" y="66" width="68" height="46" rx="21" fill="url(#visor)" />
+            <g fill="none" stroke="#f2f8f6" stroke-width="4.5" stroke-linecap="round">
+              <path d="M78 88 Q85 78 92 88 M108 88 Q115 78 122 88" />
+              <path d="M92 98 Q100 105 108 98" stroke-width="3.5" />
+            </g>
+            <circle cx="74" cy="100" r="4.5" fill="#f2a18a" opacity="0.55" />
+            <circle cx="126" cy="100" r="4.5" fill="#f2a18a" opacity="0.55" />
+          </g>
+        </svg>
+      </section>
+
+      <form id="maker" class="card" novalidate>
+        <div class="step">
+          <h2><span class="num">1</span> Choose a photo</h2>
+          <label id="drop" class="drop" for="photo">
+            <img id="preview" alt="The photo you chose" hidden />
+            <span class="drop-body">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" /></svg>
+              <span id="drop-text">Drop a photo here, or tap to choose one</span>
+              <span class="small">JPG, PNG or WebP · up to 20 MB · you can also paste one</span>
+            </span>
+          </label>
+          <input id="photo" class="visually-hidden" type="file" accept="image/*" />
+        </div>
+
+        <fieldset class="step">
+          <legend><h2><span class="num">2</span> Pick how it moves</h2></legend>
+          <div id="styles" class="chips"></div>
+        </fieldset>
+
+        <fieldset class="step">
+          <legend><h2><span class="num">3</span> Size</h2></legend>
+          <div class="sizes">
+            <label class="size"><input type="radio" name="size" value="320" /> <span>Small<small>quicker, smaller file</small></span></label>
+            <label class="size"><input type="radio" name="size" value="480" checked /> <span>Standard<small>sharper, for sharing</small></span></label>
+          </div>
+        </fieldset>
+
+        <div class="actions">
+          <button id="generate" class="button" type="submit" disabled>Make my GIF</button>
+          <p id="status" class="status" role="status" aria-live="polite">Choose a photo to start.</p>
+          <progress id="progress" max="1" value="0" hidden></progress>
+          <p id="error" class="error" role="alert" hidden></p>
+        </div>
+      </form>
+
+      <section id="result" class="card result" hidden aria-labelledby="result-title">
+        <h2 id="result-title">Your GIF</h2>
+        <img id="gif" alt="" />
+        <p id="gif-meta" class="small"></p>
+        <div class="result-actions">
+          <a id="download" class="button" href="#" download>Download GIF</a>
+          <button id="share" class="button secondary" type="button" hidden>Share</button>
+          <button id="again" class="button ghost" type="button">Try another style</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p>
+        Fun Bot is a little side project from <a href="https://kalunox.com" rel="noopener">Kalunox</a>, AI agents that answer
+        customers on WhatsApp, Instagram and Telegram.
+      </p>
+    </footer>
+  </body>
+</html>
