@@ -5,6 +5,10 @@
 A little fun from [Kalunox](https://kalunox.com).
 
 - Pick how the photo moves: wave, dance, laugh, jump, bring it to life, cinematic, or cute.
+- Or choose **Custom** and mix your own: sway, bounce, zoom, tilt and shake, with hearts, sparkles or
+  letterbox bars.
+- Add a caption (top or bottom), a colour filter (warm, black & white, vintage, cool) and a speed.
+- A live preview shows the animation as you change things.
 - It's free, with no sign-up.
 - **Your photo never leaves your device.** The animation and the GIF are made in the browser; nothing
   is uploaded.

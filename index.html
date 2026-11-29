@@ -27,7 +27,7 @@
           <p class="eyebrow">Fun Bot</p>
           <h1>A little less business. A little more fun.</h1>
           <p class="lede">
-            Turn a photo into a looping GIF. Pick how it should move, and Fun Bot hands it back ready to download and share.
+            Turn a photo into a looping GIF. Pick a style or mix your own, add a caption, and Fun Bot hands it back ready to download and share.
           </p>
           <p class="private">
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 0 1 8 0v2M3 7h10v7H3z" /></svg>
@@ -97,7 +97,7 @@
         </svg>
       </section>
 
-      <form id="maker" class="card" novalidate>
+      <form id="maker" class="card maker" novalidate>
         <div class="step">
           <h2><span class="num">1</span> Choose a photo</h2>
           <label id="drop" class="drop" for="photo">
@@ -111,13 +111,71 @@
           <input id="photo" class="visually-hidden" type="file" accept="image/*" />
         </div>
 
+        <aside id="live-box" class="live" hidden aria-label="Live preview">
+          <canvas id="live" role="img" aria-label="A moving preview of your GIF"></canvas>
+          <p id="live-note" class="small">Live preview · changes show as you make them</p>
+        </aside>
+
         <fieldset class="step">
           <legend><h2><span class="num">2</span> Pick how it moves</h2></legend>
           <div id="styles" class="chips"></div>
+
+          <div id="custom" class="custom" hidden>
+            <p class="panel-title">Mix your own moves</p>
+            <div class="sliders">
+              <label class="slider"><span>Sway <output for="c-sway" id="o-sway"></output></span>
+                <input id="c-sway" name="sway" type="range" min="0" max="1" step="0.05" value="0.5" /></label>
+              <label class="slider"><span>Bounce <output for="c-bounce" id="o-bounce"></output></span>
+                <input id="c-bounce" name="bounce" type="range" min="0" max="1" step="0.05" value="0.3" /></label>
+              <label class="slider"><span>Zoom <output for="c-zoom" id="o-zoom"></output></span>
+                <input id="c-zoom" name="zoom" type="range" min="0" max="1" step="0.05" value="0" /></label>
+              <label class="slider"><span>Tilt <output for="c-tilt" id="o-tilt"></output></span>
+                <input id="c-tilt" name="tilt" type="range" min="0" max="1" step="0.05" value="0.3" /></label>
+              <label class="slider"><span>Shake <output for="c-shake" id="o-shake"></output></span>
+                <input id="c-shake" name="shake" type="range" min="0" max="1" step="0.05" value="0" /></label>
+            </div>
+            <div class="row">
+              <span class="row-label" id="effect-label">Effect</span>
+              <div class="pills" role="radiogroup" aria-labelledby="effect-label">
+                <label class="pill"><input type="radio" name="effect" value="none" checked /><span>None</span></label>
+                <label class="pill"><input type="radio" name="effect" value="hearts" /><span>Hearts</span></label>
+                <label class="pill"><input type="radio" name="effect" value="sparkles" /><span>Sparkles</span></label>
+              </div>
+            </div>
+            <label class="check"><input type="checkbox" name="letterbox" /> <span>Letterbox bars (a film look)</span></label>
+          </div>
         </fieldset>
 
         <fieldset class="step">
-          <legend><h2><span class="num">3</span> Size</h2></legend>
+          <legend><h2><span class="num">3</span> Finishing touches</h2></legend>
+          <div class="touches">
+            <div class="field">
+              <label class="row-label" for="caption">Caption <span class="small">(optional)</span></label>
+              <div class="caption-row">
+                <input id="caption" name="caption" type="text" maxlength="40" placeholder="Happy Friday!" autocomplete="off" />
+                <div class="pills" role="radiogroup" aria-label="Caption position">
+                  <label class="pill"><input type="radio" name="captionAt" value="top" /><span>Top</span></label>
+                  <label class="pill"><input type="radio" name="captionAt" value="bottom" checked /><span>Bottom</span></label>
+                </div>
+              </div>
+            </div>
+            <div class="row">
+              <span class="row-label" id="filter-label">Colour</span>
+              <div id="filters" class="pills" role="radiogroup" aria-labelledby="filter-label"></div>
+            </div>
+            <div class="row">
+              <span class="row-label" id="speed-label">Speed</span>
+              <div class="pills" role="radiogroup" aria-labelledby="speed-label">
+                <label class="pill"><input type="radio" name="speed" value="slow" /><span>Slow</span></label>
+                <label class="pill"><input type="radio" name="speed" value="normal" checked /><span>Normal</span></label>
+                <label class="pill"><input type="radio" name="speed" value="fast" /><span>Fast</span></label>
+              </div>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="step">
+          <legend><h2><span class="num">4</span> Size</h2></legend>
           <div class="sizes">
             <label class="size"><input type="radio" name="size" value="320" /> <span>Small<small>quicker, smaller file</small></span></label>
             <label class="size"><input type="radio" name="size" value="480" checked /> <span>Standard<small>sharper, for sharing</small></span></label>

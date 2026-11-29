@@ -1,9 +1,9 @@
 // Fun Bot: a photo in, a looping GIF out - entirely in this browser. Nothing is uploaded anywhere.
-import { STYLES, drawFrame, frameSize } from './animate.js'
+import { FILTERS, SPEEDS, STYLES, drawFrame, frameSize } from './animate.js'
 
 const FRAMES = 24
-const DELAY_MS = 80 // about 12 frames a second: a 2-second loop
 const MAX_FILE_MB = 20
+const PREVIEW_SIZE = 300 // the live preview's longer side, in pixels
 
 const $ = (selector) => document.querySelector(selector)
 const els = {
@@ -13,6 +13,11 @@ const els = {
   dropText: $('#drop-text'),
   preview: $('#preview'),
   styles: $('#styles'),
+  custom: $('#custom'),
+  filters: $('#filters'),
+  liveBox: $('#live-box'),
+  live: $('#live'),
+  liveNote: $('#live-note'),
   generate: $('#generate'),
   status: $('#status'),
   progress: $('#progress'),
@@ -24,6 +29,7 @@ const els = {
   again: $('#again'),
   error: $('#error'),
 }
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 
 let picture = null // the decoded photo
 let pictureName = 'photo'
@@ -31,18 +37,102 @@ let gifUrl = null
 let gifFile = null
 let busy = false
 
-// -- the style choices ---------------------------------------------------------------------------
+// -- the choices ---------------------------------------------------------------------------------
 
 els.styles.innerHTML = Object.entries(STYLES)
   .map(
     ([id, s], i) => `
-    <label class="chip">
+    <label class="chip${id === 'custom' ? ' chip-custom' : ''}">
       <input type="radio" name="style" value="${id}" ${i === 0 ? 'checked' : ''} />
       <span class="chip-label">${s.label}</span>
       <span class="chip-hint">${s.hint}</span>
     </label>`,
   )
   .join('')
+
+els.filters.innerHTML = Object.entries(FILTERS)
+  .map(
+    ([id, label]) =>
+      `<label class="pill"><input type="radio" name="filter" value="${id}" ${id === 'none' ? 'checked' : ''} /><span>${label}</span></label>`,
+  )
+  .join('')
+
+/** Everything chosen in the form, in the shape drawFrame() takes. */
+function options() {
+  const f = new FormData(els.form)
+  const num = (name) => Number(f.get(name))
+  return {
+    style: f.get('style'),
+    custom: {
+      sway: num('sway'),
+      bounce: num('bounce'),
+      zoom: num('zoom'),
+      tilt: num('tilt'),
+      shake: num('shake'),
+      effect: f.get('effect'),
+      letterbox: f.get('letterbox') === 'on',
+    },
+    filter: f.get('filter'),
+    caption: String(f.get('caption') || ''),
+    captionAt: f.get('captionAt'),
+    delay: SPEEDS[f.get('speed')] ?? SPEEDS.normal,
+    longest: num('size'),
+  }
+}
+
+function sliderWord(value) {
+  if (value === 0) return 'off'
+  if (value <= 0.35) return 'a little'
+  if (value <= 0.7) return 'some'
+  return 'lots'
+}
+
+function syncControls() {
+  const o = options()
+  els.custom.hidden = o.style !== 'custom'
+  for (const name of ['sway', 'bounce', 'zoom', 'tilt', 'shake']) $(`#o-${name}`).textContent = sliderWord(o.custom[name])
+  drawStill()
+}
+els.form.addEventListener('input', syncControls)
+els.form.addEventListener('change', syncControls)
+
+// -- the live preview ----------------------------------------------------------------------------
+
+let liveCtx = null
+
+function setupPreview() {
+  const [w, h] = frameSize(picture, PREVIEW_SIZE)
+  const scale = Math.min(2, window.devicePixelRatio || 1)
+  els.live.width = Math.round(w * scale)
+  els.live.height = Math.round(h * scale)
+  els.live.style.aspectRatio = `${w} / ${h}`
+  liveCtx = els.live.getContext('2d')
+  els.liveBox.hidden = false
+  els.liveNote.textContent = reducedMotion.matches
+    ? 'Preview (still, because your device asks for less motion) · the GIF will move'
+    : 'Live preview · changes show as you make them'
+}
+
+function drawAt(t) {
+  if (!picture || !liveCtx) return
+  drawFrame(liveCtx, picture, t, els.live.width, els.live.height, options())
+}
+
+// with reduced motion the preview holds one frame and redraws only when something changes
+function drawStill() {
+  if (reducedMotion.matches) drawAt(0.25)
+}
+
+function loop(now) {
+  if (picture && !reducedMotion.matches) {
+    const o = options()
+    const length = FRAMES * o.delay
+    // the same frames the GIF will have, at the same speed
+    drawAt(Math.floor(((now % length) / length) * FRAMES) / FRAMES)
+  }
+  requestAnimationFrame(loop)
+}
+requestAnimationFrame(loop)
 
 // -- choosing a photo ----------------------------------------------------------------------------
 
@@ -75,16 +165,16 @@ async function choose(file) {
   if (!file) return
   if (!file.type.startsWith('image/')) return showError('That isn’t a picture. Choose a JPG, PNG or WebP photo.')
   if (file.size > MAX_FILE_MB * 1024 * 1024) return showError(`That photo is over ${MAX_FILE_MB} MB. Choose a smaller one.`)
+  let decoded
   try {
-    picture = await decode(file)
+    decoded = await decode(file)
   } catch {
-    picture = null
     return showError('This browser couldn’t open that picture. Try a JPG or PNG.')
   }
-  if (picture.width < 64 || picture.height < 64) {
-    picture = null
+  if (decoded.width < 64 || decoded.height < 64) {
     return showError('That picture is very small. Choose one at least 64 pixels on each side.')
   }
+  picture = decoded
   pictureName = file.name.replace(/\.[^.]+$/, '').replace(/[^\w-]+/g, '-').slice(0, 40) || 'photo'
   const url = URL.createObjectURL(file)
   els.preview.onload = () => URL.revokeObjectURL(url)
@@ -93,7 +183,9 @@ async function choose(file) {
   els.drop.classList.add('has-photo')
   els.dropText.textContent = 'Tap to choose another photo'
   els.generate.disabled = false
-  setStatus('Pick a style, then make your GIF.')
+  setupPreview()
+  syncControls()
+  setStatus('Pick a style or mix your own, then make your GIF.')
 }
 
 els.file.addEventListener('change', () => choose(els.file.files[0]))
@@ -123,8 +215,8 @@ function setStatus(text, progress = null) {
   if (progress !== null) els.progress.value = progress
 }
 
-function renderFrames(style, longest) {
-  const [w, h] = frameSize(picture, longest)
+function renderFrames(o) {
+  const [w, h] = frameSize(picture, o.longest)
   const canvas = document.createElement('canvas')
   canvas.width = w
   canvas.height = h
@@ -132,20 +224,21 @@ function renderFrames(style, longest) {
   ctx.imageSmoothingQuality = 'high'
   const frames = []
   for (let i = 0; i < FRAMES; i++) {
-    drawFrame(ctx, picture, style, i / FRAMES, w, h)
+    drawFrame(ctx, picture, i / FRAMES, w, h, o)
     frames.push(ctx.getImageData(0, 0, w, h).data.buffer)
   }
-  return { frames, width: w, height: h, delay: DELAY_MS }
+  return { frames, width: w, height: h, delay: o.delay }
 }
 
 /** Encode in a background thread; if this browser can't run one, encode here instead. */
 function encode(job) {
+  const here = () => import('./encoder.js').then(({ encode }) => encode(job, (p) => setStatus('Making your GIF…', p)))
   return new Promise((resolve, reject) => {
     let worker
     try {
       worker = new Worker(new URL('./encoder.js', import.meta.url), { type: 'module' })
     } catch {
-      return import('./encoder.js').then(({ encode }) => resolve(encode(job, (p) => setStatus('Making your GIF…', p))), reject)
+      return here().then(resolve, reject)
     }
     worker.onmessage = ({ data }) => {
       if (data.progress !== undefined) setStatus('Making your GIF…', data.progress)
@@ -159,9 +252,9 @@ function encode(job) {
       }
     }
     worker.onerror = (e) => {
-      worker.terminate()
       e.preventDefault()
-      import('./encoder.js').then(({ encode }) => resolve(encode(job, (p) => setStatus('Making your GIF…', p))), reject)
+      worker.terminate()
+      here().then(resolve, reject)
     }
     // copied, not transferred: if the worker fails to start, the frames are still here to encode on this page
     worker.postMessage(job)
@@ -178,26 +271,28 @@ els.form.addEventListener('submit', async (e) => {
   busy = true
   els.generate.disabled = true
   showError('')
-  const style = new FormData(els.form).get('style')
-  const longest = Number(new FormData(els.form).get('size'))
+  const o = options()
   try {
     setStatus('Animating your photo…', 0)
+    // the caption's font must be loaded before it is drawn into the frames
+    if (o.caption.trim() && document.fonts) await document.fonts.load('700 40px Geist').catch(() => {})
     await new Promise((r) => requestAnimationFrame(() => setTimeout(r))) // let the status show first
-    const job = renderFrames(style, longest)
+    const job = renderFrames(o)
     const bytes = await encode(job)
     if (gifUrl) URL.revokeObjectURL(gifUrl)
-    const name = `funbot-${pictureName}-${style}.gif`
+    const name = `funbot-${pictureName}-${o.style}.gif`
     gifFile = new File([bytes], name, { type: 'image/gif' })
     gifUrl = URL.createObjectURL(gifFile)
     els.gif.src = gifUrl
-    els.gif.alt = `Your photo, animated: ${STYLES[style].label.toLowerCase()}`
-    els.meta.textContent = `${job.width} × ${job.height} · ${sizeText(bytes.length)} · loops forever`
+    els.gif.alt = `Your photo, animated: ${STYLES[o.style].label.toLowerCase()}${o.caption.trim() ? `, with the caption “${o.caption.trim()}”` : ''}`
+    const seconds = ((FRAMES * o.delay) / 1000).toFixed(1)
+    els.meta.textContent = `${job.width} × ${job.height} · ${sizeText(bytes.length)} · a ${seconds}-second loop, forever`
     els.download.href = gifUrl
     els.download.download = name
     els.share.hidden = !(navigator.canShare && navigator.canShare({ files: [gifFile] }))
     els.result.hidden = false
     setStatus('Your GIF is ready.')
-    els.result.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' })
+    els.result.scrollIntoView({ behavior: reducedMotion.matches ? 'auto' : 'smooth', block: 'nearest' })
   } catch (error) {
     console.error(error)
     setStatus('')
@@ -218,5 +313,7 @@ els.share.addEventListener('click', async () => {
 
 els.again.addEventListener('click', () => {
   els.styles.querySelector('input:checked')?.focus()
-  els.styles.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  els.styles.scrollIntoView({ behavior: reducedMotion.matches ? 'auto' : 'smooth', block: 'center' })
 })
+
+syncControls()
