@@ -44,7 +44,7 @@ els.styles.innerHTML = Object.entries(STYLES)
     ([id, s], i) => `
     <label class="chip${id === 'custom' ? ' chip-custom' : ''}">
       <input type="radio" name="style" value="${id}" ${i === 0 ? 'checked' : ''} />
-      <span class="chip-label">${s.label}</span>
+      <span class="chip-label">${s.label}${s.trend ? ' <span class="chip-tag">Trending</span>' : ''}</span>
       <span class="chip-hint">${s.hint}</span>
     </label>`,
   )

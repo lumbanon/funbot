@@ -9,6 +9,10 @@ const TAU = Math.PI * 2
 export const STYLES = {
   wave: { label: 'Make it wave', hint: 'A friendly side-to-side sway' },
   dance: { label: 'Make it dance', hint: 'Bounces and grooves to the beat' },
+  scuba: { label: 'Scuba dance', hint: 'Knee bounce and a swim wave, with bubbles', trend: true },
+  sixseven: { label: '6 7 dance', hint: 'Weighs it up: six… seven!', trend: true },
+  slickback: { label: 'Slickback', hint: 'Glides side to side, light as air', trend: true },
+  griddy: { label: 'Griddy', hint: 'Quick heel taps, side to side', trend: true },
   laugh: { label: 'Make it laugh', hint: 'Shakes with the giggles' },
   jump: { label: 'Make it jump', hint: 'Hops up and lands with a squash' },
   alive: { label: 'Bring it to life', hint: 'Breathes gently, as if it’s alive' },
@@ -34,6 +38,27 @@ function motion(style, t, c) {
     case 'dance': {
       const bounce = Math.abs(Math.sin(TAU * t * 2))
       return { x: 0.035 * s, y: -0.035 * bounce, rot: 0.05 * Math.sin(TAU * t + Math.PI / 2), sx: 1, sy: 1 + 0.02 * bounce, pivot: 'bottom' }
+    }
+    case 'scuba': {
+      // knees bounce on every beat while the body swims side to side
+      const knees = Math.abs(Math.sin(TAU * t * 4))
+      return { x: 0.02 * Math.sin(TAU * t * 2), y: 0.028 * knees, rot: 0.045 * Math.sin(TAU * t * 2 + 0.6), sx: 1 + 0.012 * knees, sy: 1 - 0.025 * knees, pivot: 'bottom' }
+    }
+    case 'sixseven': {
+      // a see-saw, like weighing something in each hand: the left side up for "6", the right for "7"
+      const beat = Math.sin(TAU * t * 2)
+      return { x: 0, y: -0.015 * Math.abs(beat), rot: 0.085 * beat, sx: 1, sy: 1, pivot: 'center' }
+    }
+    case 'slickback': {
+      // a smooth glide across and back, hovering a little, leaning away from where it's going
+      const hover = Math.abs(Math.sin(TAU * t * 4))
+      return { x: 0.055 * s, y: -0.02 * hover, rot: -0.035 * co, sx: 1, sy: 1 + 0.01 * hover, pivot: 'bottom' }
+    }
+    case 'griddy': {
+      // fast heel taps, rocking from one side to the other
+      const tap = Math.abs(Math.sin(TAU * t * 4))
+      const side = Math.sin(TAU * t * 2)
+      return { x: 0.022 * side, y: -0.035 * tap, rot: 0.04 * side, sx: 1 - 0.012 * tap, sy: 1 + 0.02 * tap, pivot: 'bottom' }
     }
     case 'laugh': {
       const shake = Math.sin(TAU * t * 6)
@@ -72,10 +97,32 @@ function motion(style, t, c) {
   }
 }
 
-/** How much larger than the frame to draw the picture so no edge ever shows. */
-function overscan(style, c) {
-  if (style !== 'custom') return 1.14
-  return 1.08 + 0.1 * c.sway + 0.1 * c.bounce + 0.3 * c.tilt + 0.05 * c.shake
+/**
+ * How much larger than the frame to draw the picture so no edge ever shows. It's worked out from the
+ * motion itself: every frame corner, at every moment of the loop, must land on the picture.
+ */
+function overscan(style, c, img, w, h) {
+  const base = Math.max(w / img.width, h / img.height) // the size that just covers the frame
+  let need = 1
+  for (let i = 0; i < 64; i++) {
+    const m = motion(style, i / 64, c)
+    const tx = w / 2 + m.x * w
+    const ty = (m.pivot === 'bottom' ? h : h / 2) + m.y * h
+    const cos = Math.cos(m.rot)
+    const sin = Math.sin(m.rot)
+    for (const [px, py] of [[0, 0], [w, 0], [0, h], [w, h]]) {
+      // the corner in the picture's own coordinates (undo the move, the tilt and the stretch)
+      const dx = px - tx
+      const dy = py - ty
+      const u = (dx * cos + dy * sin) / m.sx
+      const v = (-dx * sin + dy * cos) / m.sy
+      need = Math.max(need, (2 * Math.abs(u)) / (img.width * base))
+      // see drawFrame: a "bottom" picture spans -(ih + h) / 2 to (ih - h) / 2, a "center" one ±ih / 2
+      const reach = m.pivot === 'bottom' ? Math.abs(2 * v + h) : 2 * Math.abs(v)
+      need = Math.max(need, reach / (img.height * base))
+    }
+  }
+  return need * 1.02 // a hair extra, for the soft edge pixels
 }
 
 function heart(ctx, x, y, size, color, alpha) {
@@ -147,6 +194,65 @@ function sparkles(ctx, t, w, h) {
   for (const [x, y, size, offset] of SPARKLES) {
     const glow = Math.max(0, Math.sin(TAU * (t + offset)))
     if (glow > 0.02) sparkle(ctx, x * w, y * h, size * unit * (0.5 + glow * 0.7), glow)
+  }
+}
+
+// bubbles for the Scuba dance: where each starts across the frame, its size, and its place in the loop
+const BUBBLES = [
+  [0.1, 9, 0.0],
+  [0.22, 6, 0.45],
+  [0.36, 11, 0.8],
+  [0.64, 7, 0.2],
+  [0.78, 12, 0.6],
+  [0.9, 8, 0.35],
+  [0.5, 5, 0.1],
+]
+
+function bubbles(ctx, t, w, h) {
+  ctx.save()
+  ctx.fillStyle = 'rgba(70, 150, 200, 0.12)' // a little underwater tint
+  ctx.fillRect(0, 0, w, h)
+  const unit = Math.min(w, h) / 320
+  for (const [x0, size, offset] of BUBBLES) {
+    const p = (t + offset) % 1 // 0 at the bottom, 1 at the top
+    const r = size * unit
+    const x = (x0 + 0.025 * Math.sin(TAU * (p * 2 + offset))) * w
+    const y = h * (1.05 - 1.15 * p)
+    ctx.globalAlpha = Math.sin(Math.PI * p) * 0.9
+    ctx.lineWidth = Math.max(1, r * 0.18)
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)'
+    ctx.fillStyle = 'rgba(200, 235, 255, 0.25)'
+    ctx.beginPath()
+    ctx.arc(x, y, r, 0, TAU)
+    ctx.fill()
+    ctx.stroke()
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)' // the shine
+    ctx.beginPath()
+    ctx.arc(x - r * 0.35, y - r * 0.35, r * 0.22, 0, TAU)
+    ctx.fill()
+  }
+  ctx.restore()
+}
+
+/** The 6 7 dance's numbers: "6" pops on the left as that side rises, "7" on the right. */
+function sixSeven(ctx, t, w, h) {
+  const beat = Math.sin(TAU * t * 2)
+  const base = Math.min(w, h) * 0.2
+  for (const [text, x, up] of [['6', 0.17, Math.max(0, beat)], ['7', 0.83, Math.max(0, -beat)]]) {
+    const size = Math.round(base * (0.7 + 0.5 * up))
+    ctx.save()
+    ctx.globalAlpha = 0.35 + 0.65 * up
+    ctx.font = `800 ${size}px Geist, system-ui, -apple-system, 'Segoe UI', sans-serif`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.lineJoin = 'round'
+    ctx.lineWidth = Math.max(2, size * 0.14)
+    ctx.strokeStyle = 'rgba(17, 20, 19, 0.92)'
+    const y = h * (0.42 - 0.08 * up)
+    ctx.strokeText(text, x * w, y)
+    ctx.fillStyle = '#ffe27a'
+    ctx.fillText(text, x * w, y)
+    ctx.restore()
   }
 }
 
@@ -222,7 +328,7 @@ export function drawFrame(ctx, img, t, w, h, opts) {
   const { style } = opts
   const c = { ...CUSTOM_DEFAULTS, ...opts.custom }
   const m = motion(style, t, c)
-  const k = Math.max(w / img.width, h / img.height) * overscan(style, c)
+  const k = Math.max(w / img.width, h / img.height) * overscan(style, c, img, w, h)
   const iw = img.width * k
   const ih = img.height * k
 
@@ -248,6 +354,9 @@ export function drawFrame(ctx, img, t, w, h, opts) {
     ctx.fillRect(0, 0, w, h)
   }
   if (style === 'cute' || (style === 'custom' && c.effect === 'hearts')) hearts(ctx, t, w, h)
+  if (style === 'scuba' || (style === 'custom' && c.effect === 'bubbles')) bubbles(ctx, t, w, h)
+  if (style === 'sixseven') sixSeven(ctx, t, w, h)
+  if (style === 'griddy' || style === 'slickback') sparkles(ctx, t, w, h)
   if (style === 'custom' && c.effect === 'sparkles') sparkles(ctx, t, w, h)
   if (style === 'cinematic' || (style === 'custom' && c.letterbox)) letterbox(ctx, w, h)
 

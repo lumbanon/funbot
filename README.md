@@ -4,7 +4,7 @@
 
 A little fun from [Kalunox](https://kalunox.com).
 
-- Pick how the photo moves: wave, dance, laugh, jump, bring it to life, cinematic, or cute.
+- Pick how the photo moves: wave, dance, laugh, jump, bring it to life, cinematic, or cute, or a trending dance: the Scuba dance, the 6 7 dance, the Slickback or the Griddy.
 - Or choose **Custom** and mix your own: sway, bounce, zoom, tilt and shake, with hearts, sparkles or
   letterbox bars.
 - Add a caption (top or bottom), a colour filter (warm, black & white, vintage, cool) and a speed.
