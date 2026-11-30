@@ -13,13 +13,15 @@
   "rules": [{ "type": "Data", "globs": ["**/*.mp4"], "fallthrough": true }],
 
   // the counts and spending, kept in one place (a Durable Object with SQLite: on the free plan too)
-  "durable_objects": { "bindings": [{ "name": "LEDGER", "class_name": "Ledger" }] },
+  "durable_objects": {
+    "bindings": [{ "name": "LEDGER", "class_name": "Ledger" }],
+  },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Ledger"] }],
 
   "vars": {
     // "mock" costs nothing: it waits a few seconds and returns a sample video. "seedance" calls Seedance
     // and is paid - it only works once SEEDANCE_API_KEY, SEEDANCE_MODEL and COST_PER_SECOND_USD are all set.
-    "MODE": "mock",
+    "MODE": "seedance",
     "MOCK_SECONDS": "6",
 
     // which pages may use this Worker (comma-separated, no trailing slash)
@@ -39,6 +41,6 @@
     "SEEDANCE_MODEL": "dreamina-seedance-2-0-mini-260615",
     "COST_PER_SECOND_USD": "0.04",
     "DURATION_SECONDS": "5",
-    "RESOLUTION": "480p"
-  }
+    "RESOLUTION": "480p",
+  },
 }

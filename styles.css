@@ -342,6 +342,10 @@ h2 {
   opacity: 0;
   pointer-events: none;
 }
+.chip-emoji {
+  font-size: 16px;
+  line-height: 1;
+}
 .chip-label {
   font-weight: 500;
   font-size: 14.5px;

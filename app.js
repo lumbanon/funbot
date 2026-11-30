@@ -1,11 +1,11 @@
 // Fun Bot: a photo in, a looping GIF out. The motion effects happen entirely in this browser; an AI
 // animation sends the photo to the Fun Bot Worker (ai.js), and the GIF is still made here.
-import { aiAnimate, aiStatus, openVideo, seek } from './ai.js'
+import { AI_STYLES, aiAnimate, aiStatus, openVideo, seek } from './ai.js'
 import { FILTERS, SPEEDS, STYLES, drawFrame, drawStillFrame, frameSize } from './animate.js'
 import { createTextEditor } from './texts.js'
 
 const FRAMES = 24
-const AI_FRAMES = 40 // frames taken from the AI's video
+const AI_FPS = 12 // frames a second taken from the AI's video
 const MAX_FILE_MB = 20
 const PREVIEW_SIZE = 300 // the live preview's longer side, in pixels
 
@@ -17,7 +17,6 @@ const els = {
   dropText: $('#drop-text'),
   preview: $('#preview'),
   styles: $('#styles'),
-  custom: $('#custom'),
   filters: $('#filters'),
   liveBox: $('#live-box'),
   live: $('#live'),
@@ -49,16 +48,25 @@ let busy = false
 
 // -- the choices ---------------------------------------------------------------------------------
 
-els.styles.innerHTML = Object.entries(STYLES)
-  .map(
-    ([id, s], i) => `
+// the motion effects and the AI each have their own list of styles
+let shownList = null
+const styleList = (ai) => (ai ? AI_STYLES : STYLES)
+
+function showStyles(ai) {
+  if (shownList === ai) return
+  shownList = ai
+  els.styles.innerHTML = Object.entries(styleList(ai))
+    .map(
+      ([id, s], i) => `
     <label class="chip${id === 'custom' ? ' chip-custom' : ''}">
       <input type="radio" name="style" value="${id}" ${i === 0 ? 'checked' : ''} />
-      <span class="chip-label">${s.label}${s.trend ? ' <span class="chip-tag">Trending</span>' : ''}</span>
-      <span class="chip-hint" data-hint="${s.hint}" data-ai-hint="${s.aiHint || s.hint}">${s.hint}</span>
+      <span class="chip-label">${s.emoji ? `<span class="chip-emoji" aria-hidden="true">${s.emoji}</span> ` : ''}${s.label}${s.trend ? ' <span class="chip-tag">Trending</span>' : ''}</span>
+      <span class="chip-hint">${s.hint}</span>
     </label>`,
-  )
-  .join('')
+    )
+    .join('')
+}
+showStyles(false)
 
 els.filters.innerHTML = Object.entries(FILTERS)
   .map(
@@ -75,15 +83,6 @@ function options() {
     ai: f.get('engine') === 'ai',
     prompt: String(f.get('prompt') || '').trim(),
     style: f.get('style'),
-    custom: {
-      sway: num('sway'),
-      bounce: num('bounce'),
-      zoom: num('zoom'),
-      tilt: num('tilt'),
-      shake: num('shake'),
-      effect: f.get('effect'),
-      letterbox: f.get('letterbox') === 'on',
-    },
     filter: f.get('filter'),
     texts: textEditor.list(),
     delay: SPEEDS[f.get('speed')] ?? SPEEDS.normal,
@@ -91,20 +90,11 @@ function options() {
   }
 }
 
-function sliderWord(value) {
-  if (value === 0) return 'off'
-  if (value <= 0.35) return 'a little'
-  if (value <= 0.7) return 'some'
-  return 'lots'
-}
-
 function syncControls() {
+  showStyles(new FormData(els.form).get('engine') === 'ai')
   const o = options()
-  els.custom.hidden = o.ai || o.style !== 'custom'
   els.aiBox.hidden = !o.ai
-  for (const hint of els.styles.querySelectorAll('.chip-hint')) hint.textContent = o.ai ? hint.dataset.aiHint : hint.dataset.hint
-  els.aiOptional.textContent = o.style === 'custom' ? '(needed for Custom)' : '(optional)'
-  for (const name of ['sway', 'bounce', 'zoom', 'tilt', 'shake']) $(`#o-${name}`).textContent = sliderWord(o.custom[name])
+  els.aiOptional.textContent = o.style === 'custom' ? '(needed for this one)' : '(optional)'
   els.generate.textContent = o.ai ? 'Make my AI GIF' : 'Make my GIF'
   if (picture) {
     els.liveNote.textContent = o.ai
@@ -269,13 +259,14 @@ async function renderAiFrames(o) {
     const ctx = canvas.getContext('2d', { willReadFrequently: true })
     ctx.imageSmoothingQuality = 'high'
     const frames = []
-    for (let i = 0; i < AI_FRAMES; i++) {
-      await seek(clip.video, ((i + 0.5) / AI_FRAMES) * clip.duration)
-      drawStillFrame(ctx, clip.video, i / AI_FRAMES, w, h, o)
+    const count = Math.min(90, Math.max(12, Math.round(clip.duration * AI_FPS)))
+    for (let i = 0; i < count; i++) {
+      await seek(clip.video, ((i + 0.5) / count) * clip.duration)
+      drawStillFrame(ctx, clip.video, i / count, w, h, o)
       frames.push(ctx.getImageData(0, 0, w, h).data.buffer)
     }
     // the video's own pace at Normal; Slow and Fast stretch or squeeze it
-    const delay = Math.round(((clip.duration * 1000) / AI_FRAMES) * (o.delay / SPEEDS.normal))
+    const delay = Math.round(((clip.duration * 1000) / count) * (o.delay / SPEEDS.normal))
     return { frames, width: w, height: h, delay }
   } finally {
     clip.close()
@@ -366,7 +357,7 @@ els.form.addEventListener('submit', async (e) => {
     gifFile = new File([bytes], name, { type: 'image/gif' })
     gifUrl = URL.createObjectURL(gifFile)
     els.gif.src = gifUrl
-    els.gif.alt = `Your photo, animated: ${STYLES[o.style].label.toLowerCase()}${words.length ? `, with the text ${words.map((w) => `“${w}”`).join(', ')}` : ''}`
+    els.gif.alt = `Your photo, animated: ${styleList(o.ai)[o.style].label.toLowerCase()}${words.length ? `, with the text ${words.map((w) => `“${w}”`).join(', ')}` : ''}`
     const seconds = ((job.frames.length * job.delay) / 1000).toFixed(1)
     els.meta.textContent = `${job.width} × ${job.height} · ${sizeText(bytes.length)} · a ${seconds}-second loop, forever`
     els.download.href = gifUrl

@@ -4,9 +4,7 @@
 
 A little fun from [Kalunox](https://kalunox.com).
 
-- Pick how the photo moves: wave, dance, laugh, jump, bring it to life, cinematic, or cute, or a trending dance: the Scuba dance, the 6 7 dance, the Slickback or the Griddy.
-- Or choose **Custom** and mix your own: sway, bounce, zoom, tilt and shake, with hearts, sparkles, bubbles or
-  letterbox bars.
+- Pick a simple motion effect: wave, dance, laugh, jump, bring it to life, cinematic, or cute.
 - Add text: several text boxes you drag anywhere on the live preview (they snap to the middle), resize from the corner, and style with a font, colour, outline, shadow or highlight, and a looping animation (pop, wiggle, bounce, type in, or rainbow colours).
 - Pick a colour filter (warm, black & white, vintage, cool) and a speed.
 - A live preview shows the animation as you change things.
@@ -15,6 +13,9 @@ A little fun from [Kalunox](https://kalunox.com).
   in the browser; nothing is uploaded.
 - **AI animation** (optional, once the Worker below is set up): Seedance really animates the photo,
   with a small free allowance per visitor per day. The text, colour and GIF are still added in the browser.
+  It has its own list of 11 TikTok dance presets (Deck the Halls, Babydoll Two Step, Zany, Dame Hombro,
+  Bow Bow Bow, Can I Ride, Nicole Kidman, Bicep Heart, Hawak Mo Ang Beat, 67 and the Scuba dance), or
+  describe your own.
 
 ## How it works
 

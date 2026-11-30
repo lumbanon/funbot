@@ -8,6 +8,25 @@ const WORKER_URL = 'https://funbot-ai.lumbanon00.workers.dev'
 const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname)
 export const AI_URL = (local && new URLSearchParams(location.search).get('ai')) || WORKER_URL
 
+/**
+ * What the AI can do: TikTok dance presets (choreography-inspired, not exact copies). Each is written out
+ * in full for Seedance in the Worker (STYLES in worker/src/seedance.js, with the same ids).
+ */
+export const AI_STYLES = {
+  deckhalls: { emoji: '🎄', label: "Deck the Halls", hint: "Side steps, claps and a joyful hands-up", trend: true },
+  babydoll: { emoji: '🎀', label: "Babydoll Two Step", hint: "Two steps each way, with shoulder shimmies", trend: true },
+  zany: { emoji: '🤪', label: "Zany Emote", hint: "Goofy arm swings and big knee lifts", trend: true },
+  damehombro: { emoji: '💃', label: "Dame Hombro", hint: "Shoulders bouncing left, right, left", trend: true },
+  bowbow: { emoji: '🥊', label: "Bow Bow Bow", hint: "Arm punches and shoulder pops, on three beats", trend: true },
+  canride: { emoji: '🎧', label: "Can I Ride", hint: "Hip sways, arm pumps and little side steps", trend: true },
+  kidman: { emoji: '💅', label: "Nicole Kidman", hint: "Sharp arms, hip accents and head turns", trend: true },
+  bicepheart: { emoji: '💪', label: "Bicep Heart", hint: "Flexes one arm and makes a heart over it", trend: true },
+  budots: { emoji: '🥁', label: "Hawak Mo Ang Beat", hint: "Budots: arm up, hand behind the head, wrist flicks", trend: true },
+  sixseven: { emoji: '🤷', label: "67 (Six Seven)", hint: "Palms up, see-sawing: six… seven!", trend: true },
+  scuba: { emoji: '🤿', label: "Scuba Dance", hint: "Pinches the nose and swims to the beat", trend: true },
+  custom: { emoji: '✍️', label: 'Describe your own', hint: 'Tell the AI exactly how it should move' },
+}
+
 const MAX_SIDE = 1280 // the photo is sent at most this big
 const POLL_MS = 2500
 

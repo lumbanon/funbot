@@ -27,7 +27,7 @@
           <p class="eyebrow">Fun Bot</p>
           <h1>A little less business. A little more fun.</h1>
           <p class="lede">
-            Turn a photo into a looping GIF. Pick a style or mix your own, add text you can drag anywhere, and Fun Bot hands it back ready to download and share.
+            Turn a photo into a looping GIF. Pick a simple motion effect or let the AI make it do a trending dance, add text you can drag anywhere, and Fun Bot hands it back ready to download and share.
           </p>
           <p class="private">
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 0 1 8 0v2M3 7h10v7H3z" /></svg>
@@ -138,35 +138,11 @@
               <input id="ai-prompt" name="prompt" type="text" maxlength="200" autocomplete="off" placeholder="e.g. waves at the camera, then smiles" />
             </label>
             <p class="small ai-note">
-              Your photo is sent to the AI (Seedance, by BytePlus) to animate it. It takes about a minute.
+              Your photo is sent to the AI (Seedance, by BytePlus) to animate it. It takes about a minute. Only use photos
+              of people who are happy to be animated.
             </p>
           </div>
 
-          <div id="custom" class="custom" hidden>
-            <p class="panel-title">Mix your own moves</p>
-            <div class="sliders">
-              <label class="slider"><span>Sway <output for="c-sway" id="o-sway"></output></span>
-                <input id="c-sway" name="sway" type="range" min="0" max="1" step="0.05" value="0.5" /></label>
-              <label class="slider"><span>Bounce <output for="c-bounce" id="o-bounce"></output></span>
-                <input id="c-bounce" name="bounce" type="range" min="0" max="1" step="0.05" value="0.3" /></label>
-              <label class="slider"><span>Zoom <output for="c-zoom" id="o-zoom"></output></span>
-                <input id="c-zoom" name="zoom" type="range" min="0" max="1" step="0.05" value="0" /></label>
-              <label class="slider"><span>Tilt <output for="c-tilt" id="o-tilt"></output></span>
-                <input id="c-tilt" name="tilt" type="range" min="0" max="1" step="0.05" value="0.3" /></label>
-              <label class="slider"><span>Shake <output for="c-shake" id="o-shake"></output></span>
-                <input id="c-shake" name="shake" type="range" min="0" max="1" step="0.05" value="0" /></label>
-            </div>
-            <div class="row">
-              <span class="row-label" id="effect-label">Effect</span>
-              <div class="pills" role="radiogroup" aria-labelledby="effect-label">
-                <label class="pill"><input type="radio" name="effect" value="none" checked /><span>None</span></label>
-                <label class="pill"><input type="radio" name="effect" value="hearts" /><span>Hearts</span></label>
-                <label class="pill"><input type="radio" name="effect" value="sparkles" /><span>Sparkles</span></label>
-                <label class="pill"><input type="radio" name="effect" value="bubbles" /><span>Bubbles</span></label>
-              </div>
-            </div>
-            <label class="check"><input type="checkbox" name="letterbox" /> <span>Letterbox bars (a film look)</span></label>
-          </div>
         </fieldset>
 
         <fieldset class="step">
