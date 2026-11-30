@@ -1,8 +1,11 @@
-// Fun Bot: a photo in, a looping GIF out - entirely in this browser. Nothing is uploaded anywhere.
-import { FILTERS, SPEEDS, STYLES, drawFrame, frameSize } from './animate.js'
+// Fun Bot: a photo in, a looping GIF out. The motion effects happen entirely in this browser; an AI
+// animation sends the photo to the Fun Bot Worker (ai.js), and the GIF is still made here.
+import { aiAnimate, aiStatus, openVideo, seek } from './ai.js'
+import { FILTERS, SPEEDS, STYLES, drawFrame, drawStillFrame, frameSize } from './animate.js'
 import { createTextEditor } from './texts.js'
 
 const FRAMES = 24
+const AI_FRAMES = 40 // frames taken from the AI's video
 const MAX_FILE_MB = 20
 const PREVIEW_SIZE = 300 // the live preview's longer side, in pixels
 
@@ -29,6 +32,12 @@ const els = {
   share: $('#share'),
   again: $('#again'),
   error: $('#error'),
+  engine: $('#engine'),
+  aiOption: $('#engine input[value="ai"]'),
+  motionOption: $('#engine input[value="motion"]'),
+  aiAllowance: $('#ai-allowance'),
+  aiBox: $('#ai-box'),
+  aiOptional: $('#ai-optional'),
 }
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 
@@ -46,7 +55,7 @@ els.styles.innerHTML = Object.entries(STYLES)
     <label class="chip${id === 'custom' ? ' chip-custom' : ''}">
       <input type="radio" name="style" value="${id}" ${i === 0 ? 'checked' : ''} />
       <span class="chip-label">${s.label}${s.trend ? ' <span class="chip-tag">Trending</span>' : ''}</span>
-      <span class="chip-hint">${s.hint}</span>
+      <span class="chip-hint" data-hint="${s.hint}" data-ai-hint="${s.aiHint || s.hint}">${s.hint}</span>
     </label>`,
   )
   .join('')
@@ -63,6 +72,8 @@ function options() {
   const f = new FormData(els.form)
   const num = (name) => Number(f.get(name))
   return {
+    ai: f.get('engine') === 'ai',
+    prompt: String(f.get('prompt') || '').trim(),
     style: f.get('style'),
     custom: {
       sway: num('sway'),
@@ -89,8 +100,19 @@ function sliderWord(value) {
 
 function syncControls() {
   const o = options()
-  els.custom.hidden = o.style !== 'custom'
+  els.custom.hidden = o.ai || o.style !== 'custom'
+  els.aiBox.hidden = !o.ai
+  for (const hint of els.styles.querySelectorAll('.chip-hint')) hint.textContent = o.ai ? hint.dataset.aiHint : hint.dataset.hint
+  els.aiOptional.textContent = o.style === 'custom' ? '(needed for Custom)' : '(optional)'
   for (const name of ['sway', 'bounce', 'zoom', 'tilt', 'shake']) $(`#o-${name}`).textContent = sliderWord(o.custom[name])
+  els.generate.textContent = o.ai ? 'Make my AI GIF' : 'Make my GIF'
+  if (picture) {
+    els.liveNote.textContent = o.ai
+      ? 'Your photo with its text and colour · the AI adds the movement'
+      : reducedMotion.matches
+        ? 'Preview (still, because your device asks for less motion) · the GIF will move'
+        : 'Live preview · changes show as you make them'
+  }
   drawStill()
 }
 els.form.addEventListener('input', syncControls)
@@ -110,14 +132,13 @@ function setupPreview() {
   liveCtx = els.live.getContext('2d')
   els.liveBox.hidden = false
   textEditor.refresh()
-  els.liveNote.textContent = reducedMotion.matches
-    ? 'Preview (still, because your device asks for less motion) · the GIF will move'
-    : 'Live preview · changes show as you make them'
 }
 
 function drawAt(t) {
   if (!picture || !liveCtx) return
-  drawFrame(liveCtx, picture, t, els.live.width, els.live.height, options())
+  const o = options()
+  // an AI animation: the photo keeps still here (the AI makes the motion), the text still animates
+  ;(o.ai ? drawStillFrame : drawFrame)(liveCtx, picture, t, els.live.width, els.live.height, o)
 }
 
 // with reduced motion the preview holds one frame and redraws only when something changes
@@ -232,6 +253,56 @@ function renderFrames(o) {
   return { frames, width: w, height: h, delay: o.delay }
 }
 
+/** An AI animation: the Worker makes a short video, then its frames get the text and colour here. */
+async function renderAiFrames(o) {
+  setStatus('Sending your photo to the AI…', 0.02)
+  const blob = await aiAnimate(picture, { style: o.style, prompt: o.prompt }, (p) =>
+    setStatus('The AI is animating your photo - about a minute…', p),
+  )
+  setStatus('Turning the video into a GIF…', 0.95)
+  const clip = await openVideo(blob)
+  try {
+    const [w, h] = frameSize(picture, o.longest)
+    const canvas = document.createElement('canvas')
+    canvas.width = w
+    canvas.height = h
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })
+    ctx.imageSmoothingQuality = 'high'
+    const frames = []
+    for (let i = 0; i < AI_FRAMES; i++) {
+      await seek(clip.video, ((i + 0.5) / AI_FRAMES) * clip.duration)
+      drawStillFrame(ctx, clip.video, i / AI_FRAMES, w, h, o)
+      frames.push(ctx.getImageData(0, 0, w, h).data.buffer)
+    }
+    // the video's own pace at Normal; Slow and Fast stretch or squeeze it
+    const delay = Math.round(((clip.duration * 1000) / AI_FRAMES) * (o.delay / SPEEDS.normal))
+    return { frames, width: w, height: h, delay }
+  } finally {
+    clip.close()
+  }
+}
+
+// -- the AI option: shown only when the Worker is set up (AI_URL in ai.js) and answers -------------
+
+async function refreshAi() {
+  const ai = await aiStatus()
+  els.engine.hidden = !ai
+  if (!ai) {
+    els.motionOption.checked = true
+    return syncControls()
+  }
+  els.aiOption.disabled = !ai.available
+  if (!ai.available) {
+    els.aiAllowance.textContent = ai.reason === 'off' ? 'Coming soon' : ai.message
+    els.motionOption.checked = true
+  } else {
+    const left = `${ai.remaining} free ${ai.remaining === 1 ? 'animation' : 'animations'} left today`
+    els.aiAllowance.textContent = ai.mode === 'mock' ? `Practice mode: a sample video, not your photo · ${left}` : left
+  }
+  syncControls()
+}
+refreshAi()
+
 /** Encode in a background thread; if this browser can't run one, encode here instead. */
 function encode(job) {
   const here = () => import('./encoder.js').then(({ encode }) => encode(job, (p) => setStatus('Making your GIF…', p)))
@@ -274,21 +345,29 @@ els.form.addEventListener('submit', async (e) => {
   els.generate.disabled = true
   showError('')
   const o = options()
+  if (o.ai && o.style === 'custom' && !o.prompt) {
+    busy = false
+    els.generate.disabled = false
+    showError('Describe how it should move, or pick one of the other styles.')
+    return $('#ai-prompt').focus()
+  }
+  let aiStep = o.ai
   try {
     setStatus('Animating your photo…', 0)
     // the text's fonts must be loaded before they are drawn into the frames
     await textEditor.fontsReady()
     await new Promise((r) => requestAnimationFrame(() => setTimeout(r))) // let the status show first
-    const job = renderFrames(o)
+    const job = o.ai ? await renderAiFrames(o) : renderFrames(o)
+    aiStep = false
     const bytes = await encode(job)
     if (gifUrl) URL.revokeObjectURL(gifUrl)
-    const name = `funbot-${pictureName}-${o.style}.gif`
+    const name = `funbot-${pictureName}-${o.ai ? 'ai-' : ''}${o.style}.gif`
     const words = o.texts.map((t) => t.text.trim()).filter(Boolean)
     gifFile = new File([bytes], name, { type: 'image/gif' })
     gifUrl = URL.createObjectURL(gifFile)
     els.gif.src = gifUrl
     els.gif.alt = `Your photo, animated: ${STYLES[o.style].label.toLowerCase()}${words.length ? `, with the text ${words.map((w) => `“${w}”`).join(', ')}` : ''}`
-    const seconds = ((FRAMES * o.delay) / 1000).toFixed(1)
+    const seconds = ((job.frames.length * job.delay) / 1000).toFixed(1)
     els.meta.textContent = `${job.width} × ${job.height} · ${sizeText(bytes.length)} · a ${seconds}-second loop, forever`
     els.download.href = gifUrl
     els.download.download = name
@@ -299,10 +378,12 @@ els.form.addEventListener('submit', async (e) => {
   } catch (error) {
     console.error(error)
     setStatus('')
-    showError('Something went wrong making that GIF. Try a smaller size or another photo.')
+    // the AI's own messages are written for visitors (a limit, a refused photo, a busy service)
+    showError(aiStep ? error.message : 'Something went wrong making that GIF. Try a smaller size or another photo.')
   } finally {
     busy = false
     els.generate.disabled = !picture
+    if (o.ai) refreshAi() // one of today's animations used (or given back)
   }
 })
 

@@ -9,8 +9,9 @@ const TAU = Math.PI * 2
 export const STYLES = {
   wave: { label: 'Make it wave', hint: 'A friendly side-to-side sway' },
   dance: { label: 'Make it dance', hint: 'Bounces and grooves to the beat' },
-  scuba: { label: 'Scuba dance', hint: 'Knee bounce and a swim wave, with bubbles', trend: true },
-  sixseven: { label: '6 7 dance', hint: 'Weighs it up: six… seven!', trend: true },
+  // aiHint: what the AI animation does, where it differs from what the motion effect can do
+  scuba: { label: 'Scuba dance', hint: 'Sinks under and bobs back up, with bubbles', aiHint: 'Holds its nose, one arm up wiggling, and sinks', trend: true },
+  sixseven: { label: '6 7 dance', hint: 'Weighs it up: six… seven!', aiHint: 'Palms up, weighing it: six… seven!', trend: true },
   slickback: { label: 'Slickback', hint: 'Glides side to side, light as air', trend: true },
   griddy: { label: 'Griddy', hint: 'Quick heel taps, side to side', trend: true },
   laugh: { label: 'Make it laugh', hint: 'Shakes with the giggles' },
@@ -40,9 +41,10 @@ function motion(style, t, c) {
       return { x: 0.035 * s, y: -0.035 * bounce, rot: 0.05 * Math.sin(TAU * t + Math.PI / 2), sx: 1, sy: 1 + 0.02 * bounce, pivot: 'bottom' }
     }
     case 'scuba': {
-      // knees bounce on every beat while the body swims side to side
-      const knees = Math.abs(Math.sin(TAU * t * 4))
-      return { x: 0.02 * Math.sin(TAU * t * 2), y: 0.028 * knees, rot: 0.045 * Math.sin(TAU * t * 2 + 0.6), sx: 1 + 0.012 * knees, sy: 1 - 0.025 * knees, pivot: 'bottom' }
+      // going under: sinks slowly and bobs back up, wiggling side to side all the way
+      const sink = 0.5 - 0.5 * co
+      const wiggle = Math.sin(TAU * t * 4)
+      return { x: 0.012 * wiggle, y: 0.07 * sink, rot: 0.04 * wiggle, sx: 1, sy: 1, pivot: 'bottom' }
     }
     case 'sixseven': {
       // a see-saw, like weighing something in each hand: the left side up for "6", the right for "7"
@@ -452,6 +454,24 @@ export function drawFrame(ctx, img, t, w, h, opts) {
   if (style === 'custom' && c.effect === 'sparkles') sparkles(ctx, t, w, h)
   if (style === 'cinematic' || (style === 'custom' && c.letterbox)) letterbox(ctx, w, h)
 
+  for (const L of opts.texts || []) drawText(ctx, L, t, w, h)
+}
+
+/**
+ * Draw one frame of an AI animation (a video frame, or the photo itself while waiting) into a w×h canvas
+ * context: the picture covers the frame and keeps still - the AI made the motion - then the colour filter
+ * and the text go on top, as in drawFrame().
+ */
+export function drawStillFrame(ctx, img, t, w, h, opts) {
+  const iw = img.videoWidth || img.width
+  const ih = img.videoHeight || img.height
+  const k = Math.max(w / iw, h / ih)
+  ctx.save()
+  ctx.fillStyle = '#1b201e'
+  ctx.fillRect(0, 0, w, h)
+  ctx.drawImage(img, (w - iw * k) / 2, (h - ih * k) / 2, iw * k, ih * k)
+  ctx.restore()
+  filter(ctx, opts.filter, w, h)
   for (const L of opts.texts || []) drawText(ctx, L, t, w, h)
 }
 

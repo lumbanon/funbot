@@ -31,7 +31,7 @@
           </p>
           <p class="private">
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 0 1 8 0v2M3 7h10v7H3z" /></svg>
-            Your photo never leaves your device: everything happens in this browser.
+            With motion effects, your photo never leaves your device: everything happens in this browser.
           </p>
         </div>
         <!-- Fun Bot's mascot: a cousin of the Kalunox office robots, off duty -->
@@ -124,7 +124,23 @@
 
         <fieldset class="step">
           <legend><h2><span class="num">2</span> Pick how it moves</h2></legend>
+          <div id="engine" class="engine" role="radiogroup" aria-label="How it's made" hidden>
+            <label class="engine-opt"><input type="radio" name="engine" value="motion" checked />
+              <span><b>Motion effects</b><small>Free and unlimited · made on your device</small></span></label>
+            <label class="engine-opt"><input type="radio" name="engine" value="ai" />
+              <span><b>AI animation ✨</b><small id="ai-allowance">The AI really moves your photo</small></span></label>
+          </div>
           <div id="styles" class="chips"></div>
+
+          <div id="ai-box" class="custom" hidden>
+            <label class="ai-field" for="ai-prompt">
+              <span class="panel-title">Describe the motion <span class="small" id="ai-optional">(optional)</span></span>
+              <input id="ai-prompt" name="prompt" type="text" maxlength="200" autocomplete="off" placeholder="e.g. waves at the camera, then smiles" />
+            </label>
+            <p class="small ai-note">
+              Your photo is sent to the AI (Seedance, by BytePlus) to animate it. It takes about a minute.
+            </p>
+          </div>
 
           <div id="custom" class="custom" hidden>
             <p class="panel-title">Mix your own moves</p>

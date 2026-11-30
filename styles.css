@@ -558,6 +558,64 @@ progress {
 .chip-custom {
   border-style: dashed;
 }
+
+/* -- motion effects or AI animation --------------------------------------------------------- */
+.engine {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.engine-opt {
+  position: relative;
+  cursor: pointer;
+}
+.engine-opt input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.engine-opt span {
+  display: grid;
+  gap: 2px;
+  height: 100%;
+  padding: 11px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--chip);
+  font-size: 14.5px;
+}
+.engine-opt b {
+  font-weight: 600;
+}
+.engine-opt small {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.engine-opt input:checked + span {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--card));
+}
+.engine-opt input:focus-visible + span {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.engine-opt input:disabled + span {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.ai-field {
+  display: flex;
+  flex-direction: column;
+}
+.ai-field input {
+  flex: none !important;
+  width: 100%;
+}
+.ai-note {
+  margin: 10px 0 0;
+}
 .custom {
   margin-top: 12px;
   padding: 16px;
